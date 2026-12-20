@@ -1,0 +1,37 @@
+{
+ "schema": 2,
+ "student": "P76141487",
+ "email": "inen3895@gmail.com",
+ "head": "935d2a54a1c42e413aeb3e1e4526a342d4e34ee6",
+ "base": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/DataBus.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionDecode.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/InstructionFetch.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/MemoryAccess.scala",
+  "1-single-cycle/src/main/scala/mycpu/singlecycle/WriteBack.scala"
+ ],
+ "change_sha256": "9f94cd8a63f70978c7f631a1adbefb8a6ef075ee7ae27477fe21e90295e97106",
+ "questions": [
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/Execute.scala",
+   "line": 73,
+   "exercise": "1.4",
+   "quote": "  io.redirect.bits     := target",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "In Chisel's Valid interface, io.redirect.valid decides whether a control transfer actually happens, while io.redirect.bits only carries the destination address. Because Fetch only takes io.redirect.bits when io.redirect.valid is high (and valid is already gated by transfers && !io.target_misaligned), bits can be driven unconditionally with target without extra Mux logic.\n\nWe assign target instead of alu.io.out directly because target already clears bit 0 for JALR instructions per the RISC-V spec (Cat(alu.io.out(31, 1), 0.U(1.W))). If we used alu.io.out instead, an odd JALR target would keep bit 0 = 1 and could trigger a misaligned target fault or jump to the wrong address.\n\nWe also keep the full 32-bit width of target rather than truncating or masking off the lower 2 bits (like target(31, 2) ## 0.U(2.W)) because target_misaligned is checked separately on target(1, 0) =/= 0.U. Masking bit 1 would silently hide misaligned jumps instead of halting with a misaligned exception.\n\nFinally, we use := (hardware connection) rather than = (Scala reference binding) so that the value is continuously driven on the output wire in hardware."
+  },
+  {
+   "file": "1-single-cycle/src/main/scala/mycpu/singlecycle/CPU.scala",
+   "line": 152,
+   "exercise": "1.9",
+   "quote": "      d.ecall  -> HaltCause.Ecall,",
+   "prompt": "Give one input for which this line matters and the value it produces then. Which test or program of the task fails if the line is wrong, and how?",
+   "answer": "This line matters when the fetched instruction is `ecall` (32-bit encoding `0x00000073`), where `fetch.io.fetch_fault` is false, `d.legal` is true, and `d.ecall` is true. In that cycle, `stage_cause(1)` evaluates to `HaltCause.Ecall`, which makes `halts` true and sets `r.halt := HaltCause.Ecall` in the retire record while stopping the core without changing architectural state (`nextPc` stays at `pc`).\n\nIf this line were missing or mapped to the wrong cause (for example, `HaltCause.Running` or `HaltCause.Illegal`), the core would either fail to halt on `ecall` (continuing execution past it and corrupting `nextPc`) or halt with the wrong `halt` cause. The co-simulation / halt-cause unit tests (and `riscv-tests`, which terminate via `ecall`) would fail with a mismatch on the retire record's `halt` field (expected `HaltCause.Ecall`, got `Running` or the wrong cause) or because the simulation never halts cleanly."
+  }
+ ],
+ "answered_at": "2026-12-21T06:19:30+0800"
+}
