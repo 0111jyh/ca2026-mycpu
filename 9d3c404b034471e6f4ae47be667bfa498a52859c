@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141487",
+ "email": "inen3895@gmail.com",
+ "head": "9d3c404b034471e6f4ae47be667bfa498a52859c",
+ "base": "30a432027509ded88ee880db9efbabe8d76c3072",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "software/programs/quiz-sine/routines.S"
+ ],
+ "change_sha256": "8fd363446fbc95ccd1bbdf3002ec8bb66a3d11b59dbd362d61cb1decf9f6aa73",
+ "questions": [
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 21,
+   "exercise": null,
+   "quote": "    add     t0, t0, t1          # t0 = 0x7FFF + ((u >> 16) & 1)",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "This instruction computes the round-to-nearest, tie-to-even bias (0x7FFF + ((u >> 16) & 1)). By adding the LSB of the kept upper 16 bits to 0x7FFF, an exact tie (low 16 bits = 0x8000) produces a carry into bit 16 only when the kept LSB is 1 (rounding up to even), and does not carry when the kept LSB is 0 (staying even).\n\nWithout this instruction, one call would cost fewer cycles (1 fewer instruction/cycle in a simple single-cycle or straight-line pipeline, since there are no branches or loops in this function), because the routine would execute one less `add`. However, the result would be incorrect: adding only `t0` (0 or 1) to `a0` without the 0x7FFF bias fails to round values where the discarded 16 bits are greater than or equal to 0x8000."
+  },
+  {
+   "file": "software/programs/quiz-sine/routines.S",
+   "line": 50,
+   "exercise": null,
+   "quote": "    add     t0, t0, a0          # if (y & 1) acc += x",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction reads `t0` (the running accumulator `acc`) and `a0` (the shifted multiplicand `x`), and writes the sum back to `t0`.\n\nUnder the RISC-V ILP32 calling convention, `t0`, `t1`, `a0`, and `a1` are all caller-saved (temporary/argument) registers, so `quiz_mulq15` is allowed to overwrite them freely without saving or restoring them. The routine must return the final result in `a0` and preserve all callee-saved registers (`s0`–`s11` and `sp`, as well as `ra` if it were modified, though this leaf function does not touch them)."
+  }
+ ],
+ "answered_at": "2026-12-23T04:12:28+0800"
+}
