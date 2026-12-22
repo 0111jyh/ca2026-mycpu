@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141487",
+ "email": "inen3895@gmail.com",
+ "head": "30a432027509ded88ee880db9efbabe8d76c3072",
+ "base": "af1afbf66d54a7a71c60d5e86bc9a0b29c6894bf",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "software/programs/quiz-arith/routines.S"
+ ],
+ "change_sha256": "9b3673aa3b0ce398efb2e78b3550cbb078e62df6f7f511adcfa6980a9f376725",
+ "questions": [
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 73,
+   "exercise": null,
+   "quote": "    bltu    t1, a1, 2f",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "bltu t1, a1, 2f performs the unsigned trial comparison in each of the 32 restoring-division iterations of quiz_udivmod. If the shifted-in partial remainder t1 is less than the divisor a1 (unsigned), it branches forward to label 2:, skipping `sub t1, t1, a1` and `ori t0, t0, 1` so that the current quotient bit stays 0 and the remainder is not subtracted. Otherwise, it falls through to subtract a1 from t1 and set the least significant bit of the quotient (t0) to 1.\n\nIf this instruction were simply removed without replacement, the routine would be incorrect (it would always subtract a1 and set every quotient bit to 1). On the single-cycle core (CPI = 1.00, 1 cycle per instruction), removing `bltu` saves 1 cycle per iteration (-32 cycles per call), but forces the 2 skipped instructions (`sub` and `ori`) to execute on every iteration where t1 < a1 (+2 cycles each). Letting k be the number of iterations with t1 < a1 (0 <= k <= 32), the net change is (2k - 32) cycles per call: more cycles when k > 16 (up to +32 cycles when k = 32), fewer cycles when k < 16 (down to -32 cycles when k = 0), and the same cycle count when k = 16."
+  },
+  {
+   "file": "software/programs/quiz-arith/routines.S",
+   "line": 98,
+   "exercise": null,
+   "quote": "    add     t3, t1, t2          # t3 = res + bit",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "In quiz_isqrt, `add t3, t1, t2` computes the trial threshold `t3 = res + bit` (using the unshifted `res` in `t1` before `srli t1, t1, 1` updates `t1`) for the `bltu t0, t3, 3f` comparison in each iteration of loop `2:`.\n\nIf this instruction were simply removed without replacement, one call on the single-cycle core (CPI = 1.00, 1 cycle per instruction) would cost fewer cycles—by 1 cycle per visit to loop `2:` (at most 16 iterations, so up to 16 fewer cycles depending on `x`, and fewer for smaller `x` with fewer active `bit` steps). However, the routine would be incorrect because `t3` would hold stale caller/previous data, corrupting the comparison and subtraction. Keeping the routine correct would require an equivalent threshold calculation, which generally costs the same or more cycles rather than fewer."
+  }
+ ],
+ "answered_at": "2026-12-23T04:05:45+0800"
+}
