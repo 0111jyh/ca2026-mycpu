@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141487",
+ "email": "inen3895@gmail.com",
+ "head": "af1afbf66d54a7a71c60d5e86bc9a0b29c6894bf",
+ "base": "935d2a54a1c42e413aeb3e1e4526a342d4e34ee6",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "software/programs/quiz-enc/routines.S"
+ ],
+ "change_sha256": "efb5747c7e63c11d4a1024e289d7e823753fd9bded3ce29a112e6dfb39db73f2",
+ "questions": [
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 51,
+   "exercise": null,
+   "quote": "    slli    t0, t0, 31          # w[31] = off[12], rest 0",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "slli t0, t0, 31 reads register t0 (x5) as its source operand (holding the result of the preceding srli t0, a3, 12, where bit 0 is off[12]) and writes the shifted result back to t0 (x5), placing off[12] at bit 31 and clearing bits 30:0 to 0. The shift amount 31 is an immediate encoded in the instruction, not a register (and pc advances by 4 as usual).\n\nUnder the RISC-V ILP32 calling convention, t0 (x5) is a caller-saved (temporary) register, so quiz_mk_b (the callee) may overwrite t0 freely without saving or restoring it on the stack; any caller that needs t0 preserved across the call must save and restore it itself. Conversely, the routine must leave callee-saved registers (s0-s11: x8-x9 and x18-x27) and sp (x2) unchanged (along with gp/tp), pass arguments in a0-a3, and return the result in a0. Because quiz_mk_b is a leaf function that touches only caller-saved registers, it does not need a stack frame or need to save ra (and if it later called another function while still needing t0, it would have to save t0 and ra as the caller)."
+  },
+  {
+   "file": "software/programs/quiz-enc/routines.S",
+   "line": 52,
+   "exercise": null,
+   "quote": "    srli    t1, a3, 11          # t1[0] = off[11]",
+   "prompt": "What is this instruction for in your routine, and what would one call cost (more or fewer cycles, and why) without it?",
+   "answer": "srli t1, a3, 11 shifts the signed byte offset off (in a3) right logically by 11 bits so that off[11] lands in bit 0 of t1 (t1[0]). The following `andi t1, t1, 1` then isolates off[11], which is ORed with off[4:1] (already in a3[4:1]) so that a single `slli a3, a3, 7` places both fields into their RV32I B-type positions simultaneously: w[11:8] = off[4:1] and w[7] = off[11].\n\nIf this instruction were simply removed without replacement, one call on the single-cycle core (CPI = 1.00, 1 cycle per instruction) would cost 1 fewer cycle (17 cycles instead of 18), because one fewer instruction would execute. However, the routine would be incorrect: t1 would hold whatever leftover value it had from the caller rather than off[11], corrupting bit 7 (w[7]) of the encoded branch instruction. To remain correct without `srli t1, a3, 11`, an alternative would have to extract bit 11 into bit 7 in another way (e.g., masking with 0x800 and shifting right by 4, which takes 2 instructions instead of 2+1 only if merged elsewhere, or branching on bit 11, which would add instructions/cycles)."
+  }
+ ],
+ "answered_at": "2026-12-23T03:59:32+0800"
+}
