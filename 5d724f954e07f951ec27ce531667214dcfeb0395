@@ -1,0 +1,31 @@
+{
+ "schema": 2,
+ "student": "P76141487",
+ "email": "inen3895@gmail.com",
+ "head": "5d724f954e07f951ec27ce531667214dcfeb0395",
+ "base": "9d3c404b034471e6f4ae47be667bfa498a52859c",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "software/programs/quiz-nn/routines.S"
+ ],
+ "change_sha256": "867c6b25d50a16f754a685049bc567dfb19404cdabc26a47b804ba12dc780f85",
+ "questions": [
+  {
+   "file": "software/programs/quiz-nn/routines.S",
+   "line": 19,
+   "exercise": null,
+   "quote": "    slli    t0, a0, 6           # t0 = 64 * p",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction reads `a0` (the argument `p`) and writes `a0 << 6` (i.e., `64 * p`) into `t0`.\n\nUnder the RISC-V ILP32 calling convention, `t0`, `t1`, `t2`, `a0`, and `a1` are all caller-saved (temporary/argument) registers, so `quiz_rank` is allowed to overwrite them freely without saving or restoring them. The routine must return the final result in `a0` and preserve all callee-saved registers (`s0`–`s11`, `sp`, and `ra` if modified, though this leaf function does not touch them)."
+  },
+  {
+   "file": "software/programs/quiz-nn/routines.S",
+   "line": 20,
+   "exercise": null,
+   "quote": "    sub     t0, t0, a0          # t0 = 63 * p",
+   "prompt": "Which registers does this instruction read and write here, and which rule of the calling convention must the routine keep around it?",
+   "answer": "This instruction reads `t0` (currently `64 * p`) and `a0` (the argument `p`), and writes the difference (`63 * p`) back to `t0`.\n\nUnder the RISC-V ILP32 calling convention, `t0`, `t1`, `t2`, `a0`, and `a1` are all caller-saved (temporary/argument) registers, so `quiz_rank` is allowed to overwrite them freely without saving or restoring them. The routine must return the final result in `a0` and preserve all callee-saved registers (`s0`–`s11`, `sp`, and `ra` if modified, though this leaf function does not touch them)."
+  }
+ ],
+ "answered_at": "2026-12-23T04:30:43+0800"
+}
