@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "P76141487",
+ "email": "inen3895@gmail.com",
+ "head": "36f454bda7af5ae5ae7292914baba126789e1884",
+ "base": "5d724f954e07f951ec27ce531667214dcfeb0395",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Execute.scala",
+  "2-rv32im/src/main/scala/mycpu/rv32im/Multiplier.scala"
+ ],
+ "change_sha256": "a50e710bf7084afce6c900b673d630dfaf090c4fcf6c6653cec3d7fb567cc8b8",
+ "questions": [
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Divider.scala",
+   "line": 172,
+   "exercise": "2.3",
+   "quote": "  val fits    = shifted >= divisor",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line is used in every clock cycle during the DivState.Iterate phase to check whether the shifted remainder (shifted) is big enough to subtract the divisor. If it is (fits is 1), the quotient bit for this step is 1, and the remainder gets updated to diff; if not, the quotient bit is 0, and the remainder stays as shifted. Both remainder and quotient read this signal when they update."
+  },
+  {
+   "file": "2-rv32im/src/main/scala/mycpu/rv32im/Decode.scala",
+   "line": 217,
+   "exercise": "2.1",
+   "quote": "    BitPat(\"b0000001\") ## any(10) ## BitPat(funct3.U(3.W)) ## any(5) ## BitPat(Opcode.Op)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "This line follows the exact 32-bit R-type layout from MSB to LSB: 7-bit funct7 (0000001), 10 don't-care bits for rs2 and rs1, 3-bit funct3, 5 don't-care bits for rd, and 7-bit Opcode.Op at the end. If the order were swapped, any width were wrong, or funct7 were left as don't care, the decoded pattern would not match real instructions and could mistakenly accept illegal encodings or regular RV32I R-type instructions as M extension operations."
+  }
+ ],
+ "answered_at": "2026-12-24T21:03:00+0800"
+}
