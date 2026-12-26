@@ -1,0 +1,33 @@
+{
+ "schema": 2,
+ "student": "P76141487",
+ "email": "inen3895@gmail.com",
+ "head": "3eb127dd2be922f88673e4c7adffa177ed0cdeee",
+ "base": "36f454bda7af5ae5ae7292914baba126789e1884",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CPU.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+  "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala"
+ ],
+ "change_sha256": "2b3214ba7ed8de7c3952c911880e03605d8231031b60624fc7ab9e9c9bd42f00",
+ "questions": [
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/CsrFile.scala",
+   "line": 340,
+   "exercise": "3.5",
+   "quote": "      case 0 => true.B",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line decides the increment condition `inc` for `mcycle` (counter bit 0, `mcountinhibit(0)`): setting it to `true.B` means `mcycle`      \n    counts every clock cycle, unlike `minstret` (which waits for `instruction_retired`) and `mhpmcounter3..10` (which wait for the selected      \n    `event_pulses`).\n  \n    Its value matters in every clock cycle in which neither half of `mcycle` (`mcycle` at `lo` nor `mcycleh` at `lo + 0x80`) is written by a CSR \n    instruction and `mcountinhibit(0)` is clear (`0`) before the cycle ends; the updated `mcycle` value becomes visible after the clock edge, in \n    the next cycle. (A CSR write to either half overrides it, and `mcountinhibit(0) === 1` suppresses it.)\n  \n    It is read by the `.elsewhen(inc && !mcountinhibit(bit))` condition that gates the `reg := reg + 1.U` update of `mcycle` (and the resulting  \n    `mcycle` register is read through `io.csr.rdata` for `mcycle`/`mcycleh`/`cycle`/`cycleh`)."
+  },
+  {
+   "file": "3-csr-trap/src/main/scala/mycpu/csrtrap/Clint.scala",
+   "line": 96,
+   "exercise": "3.6",
+   "quote": "  when(write && at(MtimecmpLo))(mtimecmp := Cat(mtimecmp(63, 32), wdata))",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "It concatenates the preserved upper half `mtimecmp(63, 32)` with the 32-bit `wdata` in MSB-first order using `Cat(mtimecmp(63, 32), wdata)`, \n    and gates the update with `write && at(MtimecmpLo)`.\n  \n    What would go wrong with a similar alternative:\n    1. Direct assignment (`mtimecmp := wdata`): `wdata` is only 32 bits wide, so Chisel zero-extends it to 64 bits and wipes out `mtimecmp(63,   \n    32)` to 0. That violates the independent-half contract and can immediately trigger a spurious `io.mtip` interrupt (`mtime >= mtimecmp`).     \n    2. Swapped `Cat` order (`Cat(wdata, mtimecmp(63, 32))`): `Cat` places its first argument in the MSBs, so `wdata` would overwrite bits        \n    `[63:32]` while the old high half shifted into `[31:0]`, corrupting the 64-bit comparison threshold.\n    3. Weaker condition (e.g., `req.valid && at(MtimecmpLo)` without `write`): `write` checks `req.valid && req.bits.wstrb === \"b1111\".U`.   \n    Dropping `write` would let reads (`wstrb === 0`) or sub-word stores (`sb`/`sh`) overwrite `mtimecmp`."
+  }
+ ],
+ "answered_at": "2026-12-26T13:42:01+0800"
+}
