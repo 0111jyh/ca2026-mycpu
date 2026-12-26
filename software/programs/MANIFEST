@@ -46,3 +46,5 @@ quiz-nn    user     T1
 quiz-enc   user     T1
 irqtrap_custom privileged T3
 perf_custom privileged T3
+t4_q2 user T4
+t4_q3 privileged T4
