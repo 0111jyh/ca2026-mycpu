@@ -48,3 +48,4 @@ irqtrap_custom privileged T3
 perf_custom privileged T3
 t4_q2 user T4
 t4_q3 privileged T4
+t5_q3 privileged T5
