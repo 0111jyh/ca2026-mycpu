@@ -1,0 +1,35 @@
+{
+ "schema": 2,
+ "student": "P76141487",
+ "email": "inen3895@gmail.com",
+ "head": "5d7db5f27b905849be14c079126c45dce472a955",
+ "base": "22f0fef24671f7449582b781a748fd6017a6b272",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteMaster.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteSlave.scala",
+  "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+  "5-soc/src/main/scala/mycpu/soc/Vga.scala"
+ ],
+ "change_sha256": "82f537f7e3c53ee1ca0f2681c1556b8428a7d96fcf9d85f50f23344f86a85ec1",
+ "questions": [
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteXbar.scala",
+   "line": 87,
+   "exercise": "5.3",
+   "quote": "  io.master.ar.ready    := ar_open && Mux(ar_none, true.B, Mux1H(ar_hit, io.slaves.map(_.ar.ready)))",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "Gating the expression with ar_open && ensures the decoder only accepts a new read address when there is\n  room to track it; if we dropped ar_open && (or used || instead), a second read could handshake while an\n  earlier read is still outstanding, corrupting the recorded destination (r_sel/r_none) and misrouting or\n  losing the first response.\n  \n  Wrapping Mux1H(ar_hit, io.slaves.map(_.ar.ready)) inside Mux(ar_none, true.B, ...) is needed because\n  when an address falls in no slave region, ar_hit is all zeros and Mux1H evaluates to false.B. If we \n  wrote only ar_open && Mux1H(ar_hit, io.slaves.map(_.ar.ready)), unmapped reads would never see ar.ready \n  high and the master would hang forever instead of being accepted immediately and answered with data 0 \n  and unmapped_resp."
+  },
+  {
+   "file": "5-soc/src/main/scala/mycpu/soc/Axi4LiteChecker.scala",
+   "line": 87,
+   "exercise": "5.5",
+   "quote": "  val datas_next     = datas + io.axi.w.fire - (b_fire && datas =/= 0.U)",
+   "prompt": "Why is it written this way and not in a similar way (another operator, width, condition or order)? What would go wrong with the other one?",
+   "answer": "It uses b_fire (io.axi.b.valid && io.axi.b.ready) rather than io.axi.b.valid because a write response   \n  only completes on the cycle when both valid and ready are high. If it subtracted on io.axi.b.valid\n  alone, every cycle where the slave waits with b.valid high and b.ready low would decrement datas before\n  the handshake actually finishes, undercounting outstanding write data beats (and making datas drift out \n  of sync with addresses, which can hide an outstanding-write bound violation). \n  \n  The && datas =/= 0.U guard prevents unsigned wrap-around if a spurious b_fire arrives when datas is\n  already zero, so that unexpected response is only reported once by the check above instead of corrupting\n  the counter."
+  }
+ ],
+ "answered_at": "2026-12-26T17:59:31+0800"
+}
