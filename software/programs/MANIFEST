@@ -45,3 +45,4 @@ quiz-sine  user     T1
 quiz-nn    user     T1
 quiz-enc   user     T1
 irqtrap_custom privileged T3
+perf_custom privileged T3
