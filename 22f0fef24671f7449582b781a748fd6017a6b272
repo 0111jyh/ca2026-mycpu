@@ -1,0 +1,34 @@
+{
+ "schema": 2,
+ "student": "P76141487",
+ "email": "inen3895@gmail.com",
+ "head": "22f0fef24671f7449582b781a748fd6017a6b272",
+ "base": "3eb127dd2be922f88673e4c7adffa177ed0cdeee",
+ "upstream": "2fa9cfd9968dbf0dc6e327660d382062180373a6",
+ "files": [
+  "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Hazard.scala",
+  "4-pipeline/src/main/scala/mycpu/pipeline/Stage.scala"
+ ],
+ "change_sha256": "5ed888aba0b2433dd9601915453e2e983c6f4c15d30129258c3410a82b21d90f",
+ "questions": [
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/Fetch.scala",
+   "line": 98,
+   "exercise": "4.8",
+   "quote": "    when(keep)(expected_pc := expected_pc + 4.U)",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line decides whether `expected_pc` advances to the next sequential instruction address           \n    (`expected_pc + 4.U`). It updates `expected_pc` only when `keep` is high — meaning a valid instruction\n    response arrived, `dropping === 0.U` (not a stale response from before a redirect), and `!flush` (no  \n    redirect in this cycle). It does not advance on idle cycles, dropped responses, or redirects (where   \n    `flush` reloads `expected_pc := io.redirect.bits`).\n  \n    The updated value matters after the clock edge, starting in the next cycle when the next valid,       \n    non-dropped response is enqueued (or when the core reads `io.expected_pc` while MEM, EX, and ID are   \n    all empty).\n  \n    It is read by `queue.io.enq.bits.pc` (tagging the fetched instruction placed into the queue) and by   \n    `io.expected_pc` (read in `CPU.scala` to form `oldest_pc` when taking an interrupt with no valid      \n    instruction in MEM, EX, or the queue head)."
+  },
+  {
+   "file": "4-pipeline/src/main/scala/mycpu/pipeline/CPU.scala",
+   "line": 515,
+   "exercise": "4.3",
+   "quote": "  id_fencei := id_issue && fencei",
+   "prompt": "What does this line decide, and in which clock cycle does its value matter? Name a signal that reads it.",
+   "answer": "This line decides whether the `fence.i` instruction in ID triggers a fetch-unit flush and refetch.    \n    Gating `fencei` with `id_issue` guarantees it only fires when `fence.i` actually leaves ID — meaning  \n    `ex_free` is true, it is not stalled or flushed (`!flush_id_ex`), and `!serial_wait` holds (so every  \n    older store in EX and MEM has already committed before the instructions after `fence.i` are           \n    refetched).\n  \n    Its value matters in the single cycle in which `fence.i` issues from ID to EX: in that cycle it causes\n    the fetch unit to flush its queue, mark all in-flight fetches to be dropped, and start refetching from\n    `id_target` (`head.bits.pc + 4.U`) on the next cycle.\n  \n    It is read by `id_redirect` (`(id_taken || id_fencei) && !flush.io.flushIfId`), which in turn drives  \n    `fetch.io.redirect.valid`."
+  }
+ ],
+ "answered_at": "2026-12-26T17:02:13+0800"
+}
